@@ -1,36 +1,113 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Сайт rbmate
 
-## Getting Started
+Личный кабинет и приём оплаты для программы. Сама программа — папкой выше.
 
-First, run the development server:
+Главное свойство, которое нельзя терять: **сайт собирается и открывается без
+единого ключа**. Не настроен Supabase — кабинет честно пишет, что вход не
+настроен. Не настроен Stripe — вместо кнопки оплаты сказано, что оплата не
+подключена. Так сборка на GitHub проходит без секретов, и так же ведёт себя
+свежескачанная копия.
 
-```bash
+## Запустить у себя
+
+```
+cd site
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откроется на `http://localhost:3000`. Ключи не нужны — часть страниц просто
+скажет «не настроено».
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Что где лежит
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+site/
+  public/version.json     что программа спрашивает при проверке обновлений
+  supabase/schema.sql     таблица подписок, выполнить один раз в Supabase
+  src/
+    app/
+      page.tsx            главная
+      tarify/             тарифы и кнопка оплаты
+      vhod/               вход по ссылке на почту
+      kabinet/            тариф и ключ для программы
+      auth/callback/      возврат по ссылке из письма
+      api/checkout/       начало оплаты Stripe
+      api/stripe/webhook/ приём уведомлений об оплате
+    lib/
+      licence.ts          ключи. Тот же алгоритм, что в rbmate/licence.py
+      plans.ts            тарифы. Повторяют rbmate/licence.py
+      env.ts              переменные окружения и «не настроено»
+      supabase/           клиенты: браузерный, серверный, служебный
+      stripe.ts           клиент Stripe
+    proxy.ts              продление сессии (в Next.js 16 вместо middleware)
+```
 
-## Learn More
+## Ключи подписки
 
-To learn more about Next.js, take a look at the following resources:
+Сайт выдаёт ключ, программа его проверяет. Алгоритм обязан совпадать в двух
+местах: `src/lib/licence.ts` и `rbmate/licence.py`. Сверено на трёх ключах,
+включая кириллическое имя владельца — совпадает посимвольно.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Ключ считается от **почты**, по которой человек платил. Её же он вписывает в
+программе как имя владельца.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Настройка по шагам
 
-## Deploy on Vercel
+### 1. Supabase — вход и база
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Завести проект на supabase.com, бесплатный тариф.
+2. SQL Editor → New query → выполнить `supabase/schema.sql`.
+3. Project Settings → API: скопировать адрес проекта и оба ключа в `.env.local`.
+4. Authentication → URL Configuration: в Redirect URLs добавить
+   `http://localhost:3000/auth/callback` и такой же адрес для рабочего сайта.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Бесплатно: 500 МБ базы, 50 000 пользователей. Проект засыпает после недели без
+обращений — первый запрос после этого идёт несколько секунд.
+
+### 2. Stripe — оплата
+
+1. Создать два товара с ценами: Lite 3 $/мес, Pro 10 $/мес. Нужны
+   идентификаторы **цен** (`price_...`), а не товаров.
+2. Developers → API keys: секретный ключ в `.env.local`.
+3. Developers → Webhooks → адрес `https://ваш-сайт/api/stripe/webhook`,
+   события `checkout.session.completed`, `customer.subscription.updated`,
+   `customer.subscription.deleted`. Полученный секрет — в `.env.local`.
+
+Проверить локально, не выкладывая сайт:
+
+```
+stripe listen --forward-to localhost:3000/api/stripe/webhook
+```
+
+**Про настоящие деньги.** Stripe не работает с российскими реквизитами: нужен
+счёт и юридическое лицо в поддерживаемой стране. Тестовый режим при этом
+доступен всем — ключи `sk_test_...` выдаются сразу, и весь путь оплаты проходится
+игрушечными картами. Для разработки этого хватает.
+
+### 3. Sentry и PostHog
+
+Оба необязательны и оба включаются одной строкой в `.env.local`. Пусто — не
+включаются вовсе.
+
+Sentry бесплатно даёт 5000 ошибок в месяц; скорость запросов и записи экрана
+выключены намеренно, они съели бы этот запас. PostHog бесплатно даёт миллион
+событий; собираются только просмотры страниц, ничего личного.
+
+### 4. Vercel
+
+Импортировать репозиторий, в настройках указать корневую папку `site`,
+перенести туда же все переменные из `.env.local`.
+
+**Важно про тариф.** Hobby бесплатный, но запрещает коммерческое использование.
+Пока это личный проект — всё в порядке. Как только на сайте появится настоящая
+кнопка оплаты, нужен Pro за 20 $ в месяц.
+
+## Проверки
+
+```
+npm run lint
+npm run build
+```
+
+То же самое гоняет GitHub Actions на каждый push — без ключей, специально.
