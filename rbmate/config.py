@@ -132,6 +132,10 @@ class Config:
     # Пусто означает адрес по умолчанию из `updates`. Отдельное поле нужно, чтобы
     # можно было указать свой сервер или подставить файл в тестах.
     update_url: str = ""
+    # Прошёл ли человек мастер первого запуска. Отдельный флаг, а не «пусто ли в
+    # коллекции»: пустая коллекция бывает и осознанной, а показывать мастер
+    # каждый раз, пока не прочитана музыка, — навязчиво.
+    wizard_done: bool = False
 
     def resolved_db_path(self) -> Path:
         path = self.db_path or autodetect_master_db()
@@ -173,6 +177,7 @@ class Config:
             },
             "energy_bpm_bonus": self.energy_bpm_bonus,
             "energy_key_bonus": self.energy_key_bonus,
+            "wizard_done": self.wizard_done,
             "licence_key": self.licence_key,
             "licence_owner": self.licence_owner,
             "check_updates": self.check_updates,
@@ -209,6 +214,7 @@ class Config:
             filters=filters,
             energy_bpm_bonus=float(data.get("energy_bpm_bonus", 0.10)),
             energy_key_bonus=float(data.get("energy_key_bonus", 0.30)),
+            wizard_done=bool(data.get("wizard_done", False)),
             licence_key=str(data.get("licence_key") or ""),
             licence_owner=str(data.get("licence_owner") or ""),
             check_updates=bool(data.get("check_updates", False)),

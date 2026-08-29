@@ -740,6 +740,7 @@ const WHERE = {live:'Сейчас играет', library:'Библиотека',
                sessions:'История сессий', session:'Разбор сессии', settings:'Настройки',
                data:'Данные и подготовка', privacy:'Конфиденциальность',
                service:'Служебная панель', plans:'Подписка', about:'О программе',
+               wizard:'Первый запуск',
                doc:'Документ'};
 
 function route(){
@@ -752,7 +753,8 @@ function route(){
   ({live:viewLive, library:viewLibrary, track:viewTrack,
     sessions:viewSessions, session:viewSession, settings:viewSettings,
     data:viewData, privacy:viewPrivacy, service:viewService,
-    plans:viewPlans, about:viewAbout, doc:viewDocument}[name]||viewLive)(arg);
+    plans:viewPlans, about:viewAbout, doc:viewDocument,
+    wizard:viewWizard}[name]||viewLive)(arg);
 }
 
 /* ---------- Сейчас ---------- */
@@ -1581,7 +1583,9 @@ function watchJob(){
     drawJob(job);
     if(!job.running){
       clearInterval(timer); timer = null;
-      if(location.hash.slice(1).split('/')[0] === 'data') viewData();
+      const screen = location.hash.slice(1).split('/')[0];
+      if(screen === 'data') viewData();
+      if(screen === 'wizard') viewWizard();
     }
   }, 1000);
 }
@@ -1928,6 +1932,139 @@ const inline = s => esc(s)
   .replace(/`([^`]+)`/g, '<code>$1</code>')
   .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
 
+/* ---------- Первый запуск ----------
+
+   Один экран вместо путешествия по двум. Раньше источник музыки жил на «Данных»,
+   а выбор звукового входа — в «Настройках», и человек, открывший программу
+   впервые, не знал ни про то, ни про другое.
+
+   Шаги показывают правду, а не «нажимал ли ты кнопку»: источник выбран всегда,
+   коллекция готова, если есть треки для подбора, вход выбран, если он записан.
+   Поэтому мастер можно открыть второй раз, и он не соврёт. */
+
+async function viewWizard(){
+  const draw = async ()=>{
+    const [w, job] = await Promise.all([api('/api/wizard'), api('/api/job')]);
+    const busy = job.running;
+    const mark = ok => ok
+      ? '<span class="badge ok">готово</span>'
+      : '<span class="badge warn">нужно сделать</span>';
+
+    const done = [w.source.kind!==null, w.collection.ready, w.listening.ready]
+      .filter(Boolean).length;
+
+    $('#view').innerHTML = `<h1>Первый запуск</h1>
+      <p class="sub">Три шага. Делаются один раз, дальше программа просто работает.</p>
+
+      <div class="card">
+        <div class="drill-head">
+          <span class="t">Шаг 1. Откуда брать музыку</span>
+          <span style="margin-left:auto">${mark(true)}</span>
+        </div>
+        <div class="meta">Сейчас: <b>${w.source.folder ? esc(w.source.folder) : 'из rekordbox'}</b></div>
+        <div class="meta" style="margin-top:6px">${w.source.folder
+          ? 'Программа разберёт файлы сама: темп, тональность, энергия.'
+          : 'rekordbox уже всё посчитал, его данные точнее. Перед чтением его надо закрыть.'}</div>
+        <div class="chips" style="margin:12px 0 0">
+          <input class="search" id="wz-path" style="flex:1 1 300px;margin:0"
+                 placeholder="D:\\Музыка" value="${esc(w.source.folder||'')}">
+          <button class="chip" onclick="wzPick()">Выбрать папку…</button>
+          <button class="chip on" onclick="wzUseFolder()">Взять из папки</button>
+          ${w.source.folder?'<button class="chip" onclick="wzUseRekordbox()">Вернуть rekordbox</button>':''}
+        </div>
+        <div class="meta" id="wz-note"></div>
+      </div>
+
+      <div class="card">
+        <div class="drill-head">
+          <span class="t">Шаг 2. Подготовить коллекцию</span>
+          <span style="margin-left:auto">${mark(w.collection.ready)}</span>
+        </div>
+        <div class="meta">Прочитать треки, разобрать структуру и собрать отпечатки,
+          по которым программа узнаёт музыку на слух. Несколько минут на сотни треков.</div>
+        <div class="grid2" style="margin-top:12px">
+          <div class="stat"><div class="v">${w.collection.playable}</div><div class="k">треков в подборе</div></div>
+          <div class="stat"><div class="v">${w.collection.index?'есть':'нет'}</div><div class="k">отпечатки</div></div>
+        </div>
+        <div class="chips" style="margin:12px 0 0">
+          <button class="chip ${busy?'':'on'}" ${busy?'disabled':''}
+                  onclick="wzPrepare()">${w.collection.ready?'Обновить':'Подготовить'}</button>
+        </div>
+        <div id="job"></div>
+      </div>
+
+      <div class="card">
+        <div class="drill-head">
+          <span class="t">Шаг 3. Что слушать</span>
+          <span style="margin-left:auto">${mark(w.listening.ready)}</span>
+        </div>
+        <div class="meta">Программа слушает то, что звучит на компьютере, и узнаёт трек.
+          Нужен вход-петля: обычно он называется «Стерео микшер».</div>
+        ${w.devices.length?`<div class="chips" style="margin:12px 0 0">${w.devices.map(dv=>
+          `<button class="chip ${dv.chosen?'on':''}" onclick="wzDevice(${dv.id})">
+            ${dv.suggested&&!dv.chosen?'★ ':''}${esc(dv.name)}</button>`).join('')}</div>
+          <div class="meta">Звёздочкой отмечено то, что похоже на петлю звука.</div>`
+        :'<div class="muted" style="margin-top:12px">Список входов недоступен: '
+         +'не установлена библиотека звука.</div>'}
+      </div>
+
+      <div class="card">
+        <div class="drill-head">
+          <span class="t">${done>=3?'Всё готово':'Пройдено шагов: '+done+' из 3'}</span>
+        </div>
+        <div class="meta">${done>=3
+          ? 'Можно включать музыку и открывать «Сейчас».'
+          : 'Незаконченные шаги можно доделать позже — мастер откроется из «Настроек».'}</div>
+        <div class="chips" style="margin:12px 0 0">
+          <button class="chip on" onclick="wzFinish()">Начать работу</button>
+          <button class="chip" onclick="wzFinish(true)">Больше не показывать</button>
+        </div>
+      </div>`;
+    drawJob(job);
+  };
+
+  window.wzUseFolder = async ()=>{
+    const path = $('#wz-path').value.trim();
+    const r = await (await fetch('/api/music-folder?path='+encodeURIComponent(path),
+                                 {method:'POST'})).json();
+    $('#wz-note').textContent = r.ok ? 'Запомнил. Теперь шаг 2.' : r.error;
+    if(r.ok) setTimeout(draw, 700);
+  };
+  window.wzUseRekordbox = async ()=>{
+    await fetch('/api/music-folder?path=', {method:'POST'});
+    draw();
+  };
+  window.wzPick = async ()=>{
+    const bridge = window.pywebview && window.pywebview.api;
+    if(!bridge || !bridge.pick_folder){
+      $('#wz-note').textContent =
+        'Выбор папки окном работает в приложении. Здесь впиши путь в поле слева.';
+      return;
+    }
+    const chosen = await bridge.pick_folder();
+    if(chosen){ $('#wz-path').value = chosen; wzUseFolder(); }
+  };
+  window.wzPrepare = async ()=>{
+    const folder = $('#wz-path') ? $('#wz-path').value.trim() : '';
+    const p = new URLSearchParams({name:'setup'});
+    if(folder) p.set('folder', folder);
+    await fetch('/api/job?'+p, {method:'POST'});
+    await draw();
+    watchJob();
+  };
+  window.wzDevice = async id=>{
+    await fetch('/api/device?id='+id, {method:'POST'});
+    draw();
+  };
+  window.wzFinish = async ()=>{
+    await fetch('/api/wizard?done=1', {method:'POST'});
+    location.hash = 'live';
+  };
+
+  await draw();
+  if((await api('/api/job')).running) watchJob();
+}
+
 /* ---------- Настройки ---------- */
 async function viewSettings(){
   const s = await api('/api/settings');
@@ -1980,6 +2117,9 @@ async function viewSettings(){
     </div>
     <div class="card">
       <div class="label">о программе</div>
+      <div class="cue-row"><span>Мастер первого запуска: источник, коллекция, звук</span>
+        <button class="chip" style="margin-left:auto"
+                onclick="location.hash='wizard'">Открыть</button></div>
       <div class="cue-row"><span>Данные и подготовка коллекции</span>
         <button class="chip" style="margin-left:auto"
                 onclick="location.hash='data'">Открыть</button></div>
@@ -1998,7 +2138,20 @@ async function viewSettings(){
 document.querySelectorAll('nav button').forEach(b=>
   b.onclick = ()=>{ location.hash = b.dataset.go; });
 window.addEventListener('hashchange', route);
-route();
+
+/* Первый запуск начинается с мастера, а не с пустого экрана «Сейчас».
+   Условие «нет адреса» важно: если человек пришёл по ссылке на конкретный
+   экран, уводить его оттуда нельзя. Ошибку проверки глотаем — не открыть
+   программу вовсе было бы хуже, чем не показать мастер. */
+(async ()=>{
+  if(!location.hash){
+    try{
+      const w = await api('/api/wizard');
+      if(!w.done){ location.hash = 'wizard'; return; }
+    }catch(e){}
+  }
+  route();
+})();
 </script>
 </body>
 </html>
@@ -2039,6 +2192,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/session": lambda: self.backend.session(int(arg("id", "0") or 0)),
             "/api/settings": lambda: self.backend.settings(),
             "/api/devices": lambda: self.backend.devices(),
+            "/api/wizard": lambda: self.backend.wizard(),
             "/api/folders": lambda: self.backend.folders(),
             "/api/job": lambda: self.backend.job_status(),
             "/api/privacy": lambda: self.backend.privacy(),
@@ -2125,6 +2279,12 @@ class Handler(BaseHTTPRequestHandler):
             )
         elif parsed.path == "/api/forget":
             result = self.backend.forget_everything(query.get("confirm", [""])[0])
+            self._send(
+                json.dumps(result, ensure_ascii=False).encode("utf-8"),
+                "application/json; charset=utf-8",
+            )
+        elif parsed.path == "/api/wizard":
+            result = self.backend.finish_wizard(query.get("done", ["1"])[0] != "0")
             self._send(
                 json.dumps(result, ensure_ascii=False).encode("utf-8"),
                 "application/json; charset=utf-8",

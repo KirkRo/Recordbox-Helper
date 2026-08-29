@@ -220,6 +220,80 @@ def require_paid(config: Config, feature: str) -> None:
     )
 
 
+def has_console() -> bool:
+    """Есть ли куда печатать.
+
+    Признак — не «интерактивный ли терминал», а «существует ли поток вывода
+    вообще». Разница важная: при запуске через конвейер (`... | head`) терминала
+    нет, но вывод прекрасно доходит. Если ориентироваться на терминал, команда
+    в такой ситуации откроет модальное окно и повиснет, ожидая щелчка, которого
+    никто не сделает.
+
+    У собранного приложения (--windowed) потоков вывода нет вовсе: там `None`.
+    Вот тогда и нужно окно Windows.
+    """
+    return sys.stdout is not None
+
+
+def _tell(text: str, quiet: bool = False) -> None:
+    """Сообщение человеку: в консоль, а если её нет — окном Windows.
+
+    Установку запускают двойным щелчком по ярлыку, а у собранного приложения
+    консоли нет: обычный print ушёл бы в никуда, и человек не узнал бы ни что
+    всё получилось, ни что нет.
+    """
+    if quiet:
+        return
+    if has_console():
+        console.print(text)
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(None, text, "rbmate", 0x40)
+    except Exception:  # noqa: BLE001 — окна может не быть вовсе
+        pass
+
+
+def cmd_install(args: argparse.Namespace, config: Config) -> int:
+    """Ставит программу для текущего пользователя. Прав администратора не нужно."""
+    from .winsetup import DISPLAY_NAME, SetupError, install
+
+    try:
+        where = install()
+    except SetupError as exc:
+        _tell("Установить не вышло.\n\n" + str(exc), args.quiet)
+        return 1
+
+    _tell(
+        f"{DISPLAY_NAME} установлена.\n\n"
+        f"Папка: {where.target}\n"
+        "Ярлык: меню Пуск, значок rbmate\n\n"
+        "Удалить можно там же, где остальные программы: "
+        "Параметры — Приложения — Установленные приложения.",
+        args.quiet,
+    )
+    return 0
+
+
+def cmd_uninstall(args: argparse.Namespace, config: Config) -> int:
+    """Убирает ярлык, запись в реестре и саму папку.
+
+    Настройки и кэш не трогает: их удаляет `forget` в служебной панели. Человек,
+    переустанавливающий программу, не должен терять прочитанную коллекцию.
+    """
+    from .winsetup import uninstall
+
+    where = uninstall()
+    _tell(
+        "rbmate удалена.\n\n"
+        f"Папка {where.target} исчезнет через пару секунд, после закрытия программы.\n\n"
+        "Настройки и прочитанная коллекция остались — на случай, если поставишь заново.",
+        args.quiet,
+    )
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace, config: Config) -> int:
     console.print(f"[bold]rbmate {__version__}[/bold], проверка окружения\n")
     problems: list[str] = []
@@ -1541,6 +1615,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     cfg = sub.add_parser("config", help="записать конфиг со значениями по умолчанию")
     cfg.set_defaults(func=cmd_config)
+
+    setup_cmd = sub.add_parser(
+        "install", help="установить программу: ярлык в меню Пуск и запись для удаления"
+    )
+    setup_cmd.add_argument("--quiet", action="store_true", help="без сообщений")
+    setup_cmd.set_defaults(func=cmd_install)
+
+    remove_cmd = sub.add_parser("uninstall", help="удалить установленную программу")
+    remove_cmd.add_argument("--quiet", action="store_true", help="без сообщений")
+    remove_cmd.set_defaults(func=cmd_uninstall)
 
     return parser
 

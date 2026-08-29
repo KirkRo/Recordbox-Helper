@@ -815,6 +815,55 @@ class Backend:
             "index": self.config.index_path.exists(),
         }
 
+    def wizard(self) -> dict[str, Any]:
+        """Три шага первого запуска и то, какие из них уже пройдены.
+
+        Раньше это было раскидано по двум экранам: источник музыки на «Данных»,
+        вход звука в «Настройках». Человек, запустивший программу впервые, не
+        знает ни что такое «Данные», ни зачем ему звуковой вход, и пройти путь
+        целиком у него не получалось.
+
+        Шаги считаются по фактам, а не по тому, нажимал ли человек кнопки:
+        источник выбран всегда (rekordbox по умолчанию — тоже выбор), коллекция
+        готова, если есть треки для подбора, вход выбран, если он записан в
+        настройках. Значит, мастер можно открыть повторно, и он покажет правду.
+        """
+        with self._cache() as cache:
+            counts = cache.counts()
+        playable = int(counts.get("playable", 0))
+        devices = self.devices()
+        chosen = next((d for d in devices if d["chosen"]), None)
+        suggested = next((d for d in devices if d["suggested"]), None)
+
+        return {
+            "done": self.config.wizard_done,
+            "source": {
+                "folder": str(self.config.music_folder) if self.config.music_folder else "",
+                "kind": "folder" if self.config.music_folder else "rekordbox",
+            },
+            "collection": {
+                "playable": playable,
+                "with_key": int(counts.get("with_key", 0)),
+                "index": self.config.index_path.exists(),
+                "ready": playable > 0,
+            },
+            "listening": {
+                "chosen": chosen["name"] if chosen else "",
+                "suggested": suggested["name"] if suggested else "",
+                "ready": bool(chosen),
+                "available": bool(devices),
+            },
+            "devices": devices,
+        }
+
+    def finish_wizard(self, done: bool = True) -> dict[str, Any]:
+        """Запоминает, что мастер пройден, и больше сам не показывается."""
+        from .config import save_config
+
+        self.config.wizard_done = bool(done)
+        save_config(self.config)
+        return {"ok": True, "done": self.config.wizard_done}
+
     def devices(self) -> list[dict[str, Any]]:
         try:
             import sounddevice as sd

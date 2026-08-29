@@ -89,6 +89,28 @@ def build() -> Path:
     return DIST / NAME / f"{NAME}.exe"
 
 
+def make_installer_shortcut(exe: Path) -> Path | None:
+    """Ярлык «Установить rbmate» рядом с папкой приложения.
+
+    Запускает тот же exe с командой `install`: отдельный установщик собирать не
+    надо, всё уже внутри. Имя по-русски — ярлыку это можно, в отличие от
+    bat-файла, который cmd.exe читает в системной кодировке.
+    """
+    import sys
+
+    sys.path.insert(0, str(ROOT))
+    from rbmate.winsetup import SetupError, make_shortcut
+
+    link = DIST / "Установить rbmate.lnk"
+    try:
+        make_shortcut(link, exe, arguments="install",
+                      description="Установить rbmate: ярлык в меню Пуск")
+    except SetupError as error:
+        print(f"Ярлык установки сделать не вышло: {error}")
+        return None
+    return link
+
+
 def report(exe: Path) -> None:
     if not exe.is_file():
         raise SystemExit(f"не нашёл собранный файл: {exe}")
@@ -101,4 +123,8 @@ def report(exe: Path) -> None:
 
 
 if __name__ == "__main__":
-    report(build())
+    built = build()
+    report(built)
+    link = make_installer_shortcut(built)
+    if link is not None:
+        print(f"Ярлык установки: {link}")
