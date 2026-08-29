@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Manrope } from "next/font/google";
 
 import { Analytics } from "@/components/analytics";
+import { AuthError } from "@/components/auth-error";
 
 import "./globals.css";
 
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ru" className={`${manrope.variable} ${jetbrains.variable}`}>
       <body className="min-h-screen antialiased">
         <Analytics />
+        <AuthError />
         {children}
       </body>
     </html>
