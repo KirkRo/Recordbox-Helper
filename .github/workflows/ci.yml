@@ -1,0 +1,39 @@
+# Проверка сайта на каждый push и pull request.
+#
+# Смысл именно в том, чтобы собирать **без единого ключа**. Если сборка здесь
+# зелёная, значит сайт не развалится ни у того, кто скачал исходники, ни на
+# Vercel до того, как туда вписаны настройки.
+#
+# Бесплатный тариф GitHub — 2000 минут в месяц на приватный репозиторий.
+# Эта сборка занимает около двух минут.
+
+name: Проверка
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      # ci, а не install: ставит ровно то, что записано в package-lock.json,
+      # и падает, если файл разошёлся с package.json.
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm run build

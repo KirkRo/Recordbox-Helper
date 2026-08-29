@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/*
+  Палитра и шрифты — из «Teal-Tech DJ», того самого DESIGN.md, что пришёл вместе
+  с логотипом. Тёмная основа и мятный акцент: сайт должен выглядеть как одно
+  целое с программой, а не как чужая витрина.
+
+  В отличие от самой программы, здесь шрифты Google допустимы: у сайта интернет
+  есть по определению. В программе они запрещены — за пультом сети может не быть.
+*/
+
+@theme {
+  --color-surface: #0e1414;
+  --color-surface-low: #171d1c;
+  --color-surface-card: #1b2120;
+  --color-surface-high: #252b2b;
+  --color-line: #3d4947;
+  --color-ink: #dee4e3;
+  --color-ink-dim: #bcc9c6;
+  --color-ink-faint: #879390;
+  --color-mint: #69d9ca;
+  --color-mint-deep: #25a194;
+  --color-on-mint: #003732;
+
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Метка над блоком: разрядка и капс, как в программе. */
+.label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink-faint);
+}
+
+/* Карточка. Глубина здесь — сдвигом тона и тонкой рамкой, без теней: на тёмном
+   фоне тени выглядят грязью. */
+.card {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+}

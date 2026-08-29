@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rbmate"
+version = "0.1.0"
+description = "Ассистент для начинающего диджея поверх rekordbox"
+requires-python = ">=3.11"
+dependencies = [
+    "pyrekordbox>=0.4.0",
+    "sqlcipher3-wheels>=0.5.0; sys_platform == 'win32'",
+    "rich>=13.0",
+    "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+# Разметка вокала. Вынесено отдельно: torch весит несколько гигабайт, а без стемов
+# работают все остальные команды. Сборку с CUDA ставят с индекса pytorch, см. README.
+stems = [
+    "torch>=2.4",
+    "torchaudio>=2.4",
+    "imageio-ffmpeg>=0.5",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[project.scripts]
+rbmate = "rbmate.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["rbmate*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# В web.py страница лежит целиком внутри строки. Резать HTML и JS по сотне символов
+# только ради линтера — значит сделать разметку менее читаемой, а не более.
+"rbmate/web.py" = ["E501"]
+
+[tool.mypy]
+# Стабы numpy 2.x написаны на синтаксисе 3.12, и при python_version 3.11 mypy падает
+# на их разборе, не дойдя до нашего кода. Совместимость самого rbmate с 3.11 сторожит
+# ruff через target-version, поэтому здесь ставим версию интерпретатора.
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = false
+
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*", "torchaudio", "torchaudio.*"]
+follow_imports = "skip"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
