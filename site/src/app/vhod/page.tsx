@@ -13,6 +13,41 @@ import { useState } from "react";
 
 import { browserClient } from "@/lib/supabase/browser";
 
+/**
+ * Ошибки Supabase приходят по-английски. Интерфейс русский, и оставлять в нём
+ * «email rate limit exceeded» нельзя: человек не понимает ни что случилось, ни
+ * что делать. Переводим то, что реально встречается, а незнакомое показываем
+ * как есть — это честнее, чем прятать за «что-то пошло не так».
+ */
+const ERRORS: [RegExp, string][] = [
+  [
+    /rate limit/i,
+    "Слишком много писем за короткое время. Встроенная почта Supabase шлёт не "
+    + "больше двух писем в час — это её ограничение, не наше. Подождите час "
+    + "или подключите свою почтовую службу.",
+  ],
+  [
+    /invalid.*email|email.*invalid/i,
+    "Адрес почты выглядит неправильно. Проверьте, нет ли опечатки.",
+  ],
+  [
+    /signups? not allowed|disabled/i,
+    "Регистрация новых людей сейчас выключена в настройках Supabase.",
+  ],
+  [
+    /redirect|not allowed/i,
+    "Адрес возврата не разрешён в настройках Supabase: "
+    + "Authentication → URL Configuration → Redirect URLs.",
+  ],
+];
+
+function explain(message: string): string {
+  for (const [pattern, text] of ERRORS) {
+    if (pattern.test(message)) return text;
+  }
+  return message;
+}
+
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -34,7 +69,7 @@ export default function SignIn() {
     });
     setBusy(false);
     if (failure) {
-      setError(failure.message);
+      setError(explain(failure.message));
       return;
     }
     setSent(true);
