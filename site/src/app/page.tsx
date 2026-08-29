@@ -3,6 +3,15 @@ import Link from "next/link";
 
 import { PLANS } from "@/lib/plans";
 
+// Программа лежит в GitHub Releases, а не в репозитории: 48 МБ двоичного файла,
+// который меняется с каждой сборкой, остались бы в истории git навсегда.
+// Адрес «latest» постоянный — при выпуске новой версии менять его не надо.
+const DOWNLOAD =
+  "https://github.com/KirkRo/Recordbox-Helper/releases/latest/download/rbmate-setup.exe";
+const SOURCES = "https://github.com/KirkRo/Recordbox-Helper";
+const VERSION = "0.3.0";
+const SIZE_MB = 48;
+
 const WHAT = [
   {
     title: "Слушает, что играет",
@@ -63,18 +72,23 @@ export default function Home() {
           просто читая папку с музыкой. Ничего никуда не отправляет: вся работа
           идёт на вашем компьютере.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link
-            href="/tarify"
-            className="rounded bg-mint px-5 py-3 font-semibold text-on-mint hover:bg-mint-deep"
-          >
-            Смотреть тарифы
-          </Link>
+        <div className="mt-8 flex flex-wrap items-center gap-3">
           <a
-            href="https://github.com"
-            className="rounded border border-line px-5 py-3 font-semibold text-ink hover:border-mint hover:text-mint"
+            href={DOWNLOAD}
+            className="rounded bg-mint px-6 py-3 text-lg font-semibold text-on-mint hover:bg-mint-deep"
           >
-            Исходники
+            Скачать для Windows
+          </a>
+          <span className="font-mono text-sm text-ink-faint">
+            версия {VERSION} · {SIZE_MB} МБ
+          </span>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link href="/tarify" className="text-sm text-mint hover:underline">
+            Тарифы →
+          </Link>
+          <a href={SOURCES} className="text-sm text-ink-faint hover:text-ink">
+            Исходники на GitHub
           </a>
         </div>
       </section>
@@ -86,6 +100,31 @@ export default function Home() {
             <p className="mt-2 text-ink-dim">{item.text}</p>
           </div>
         ))}
+      </section>
+
+      <section className="mt-20">
+        <div className="label">как поставить</div>
+        <div className="card mt-3 p-6 text-ink-dim">
+          <p>
+            Скачать <span className="font-mono text-ink">rbmate-setup.exe</span> и
+            запустить. Прав администратора не нужно: программа ставится в папку
+            пользователя, делает ярлык в меню Пуск и запись в списке программ.
+            Удаляется оттуда же.
+          </p>
+          <p className="mt-4">
+            <strong className="text-ink">
+              При первом запуске Windows предупредит, что издатель неизвестен.
+            </strong>{" "}
+            Это ожидаемо: у нового файла ещё нет репутации у SmartScreen, а подпись
+            своя, а не купленная у удостоверяющего центра. Нажмите «Подробнее» →
+            «Выполнить в любом случае». Прятать это предупреждение мы не умеем и не
+            делаем вид, что умеем.
+          </p>
+          <p className="mt-4">
+            Нужна Windows 10 или 11. Всё остальное приезжает вместе с программой —
+            ни Python, ни библиотек ставить не надо.
+          </p>
+        </div>
       </section>
 
       <section className="mt-20">
