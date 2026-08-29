@@ -32,7 +32,7 @@ HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "rbmate.iss"
 
 # Имя владельца сертификата. Видно в свойствах файла, вкладка «Цифровые подписи».
-SUBJECT = "CN=rbmate, O=rbmate, C=RU"
+SUBJECT = "CN=rbmate, O=rbmate, C=UA"
 FRIENDLY = "rbmate — подпись разработчика"
 
 

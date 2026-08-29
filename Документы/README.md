@@ -72,7 +72,7 @@ rbmate собирается в обычное приложение Windows: од
 появится зелёная галочка, а Windows перестанет считать издателя неизвестным:
 
 ```bash
-powershell -Command "$c = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq 'CN=rbmate, O=rbmate, C=RU' }; Export-Certificate -Cert $c -FilePath $env:TEMP\rbmate.cer | Out-Null; Import-Certificate -FilePath $env:TEMP\rbmate.cer -CertStoreLocation Cert:\CurrentUser\Root"
+powershell -Command "$c = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq 'CN=rbmate, O=rbmate, C=UA' }; Export-Certificate -Cert $c -FilePath $env:TEMP\rbmate.cer | Out-Null; Import-Certificate -FilePath $env:TEMP\rbmate.cer -CertStoreLocation Cert:\CurrentUser\Root"
 ```
 
 Прежде чем запускать, стоит понимать, что это значит: команда объявляет доверенным сам
@@ -83,7 +83,7 @@ Windows на этом компьютере будет считать своим.
 Убрать обратно:
 
 ```bash
-powershell -Command "Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Subject -eq 'CN=rbmate, O=rbmate, C=RU' } | Remove-Item"
+powershell -Command "Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Subject -eq 'CN=rbmate, O=rbmate, C=UA' } | Remove-Item"
 ```
 
 ### Почему по exe не видно Python

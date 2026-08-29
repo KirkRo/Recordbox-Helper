@@ -66,7 +66,7 @@ export default function SignIn() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="вы@пример.рф"
+            placeholder="вы@example.com"
             className="mt-2 w-full rounded border border-line bg-surface px-3 py-2 outline-none focus:border-mint"
           />
           <p className="mt-3 text-sm text-ink-faint">

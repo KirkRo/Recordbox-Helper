@@ -60,7 +60,7 @@ export default async function Kabinet() {
         <p className="mt-2 text-ink-dim">{plan.tagline}</p>
         {row?.current_period_end && (
           <p className="mt-3 font-mono text-sm text-ink-faint">
-            оплачено до {new Date(row.current_period_end).toLocaleDateString("ru-RU")}
+            оплачено до {new Date(row.current_period_end).toLocaleDateString("ru")}
           </p>
         )}
       </div>
