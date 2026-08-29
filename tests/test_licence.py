@@ -303,3 +303,35 @@ def test_both_legal_documents_open(tmp_path: Path) -> None:
 def test_unknown_document_falls_back_to_privacy(tmp_path: Path) -> None:
     backend = Backend(Config(cache_path=tmp_path / "c.db"))
     assert backend.document("нет такого")["title"] == "Политика конфиденциальности"
+
+
+def test_update_address_is_reachable_by_shape() -> None:
+    """Адрес обновлений должен быть настоящим https, а не заготовкой.
+
+    Проверка стоит тут потому, что промахнуться легко и молча: программа просто
+    перестанет находить обновления, а человек увидит «не удалось связаться».
+    Домен намеренно на бесплатном поддомене Vercel — свой покупать рано.
+    """
+    from rbmate.updates import DEFAULT_MANIFEST
+
+    assert DEFAULT_MANIFEST.startswith("https://")
+    assert DEFAULT_MANIFEST.endswith("/version.json")
+    # Заготовки вроде example.com в готовую сборку попадать не должны.
+    assert "example." not in DEFAULT_MANIFEST
+    assert "localhost" not in DEFAULT_MANIFEST
+
+
+def test_settings_can_override_the_update_address() -> None:
+    """Поддомен занимает тот, кто первым назвал так проект на Vercel.
+
+    Если имя окажется занято, адрес должен меняться настройкой, а не правкой
+    кода: у уже установленных копий правка кода ничего не изменит.
+    """
+    from rbmate.config import Config
+    from rbmate.updates import DEFAULT_MANIFEST
+    from rbmate.webapi import Backend
+
+    backend = Backend(Config(update_url="https://свой-адрес.example/version.json"))
+    assert backend.updates()["url"] == "https://свой-адрес.example/version.json"
+
+    assert Backend(Config()).updates()["url"] == DEFAULT_MANIFEST

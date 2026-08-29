@@ -1701,6 +1701,11 @@ async function viewAbout(){
             ${upd.enabled?`<button class="chip" onclick="askUpd()">Проверить сейчас</button>`:''}
           </div>
           <div class="meta" id="about-upd" style="margin:0 0 14px"></div>
+          <!-- Адрес виден всегда. Без него «не удалось связаться с сервером
+               обновлений» не говорит ничего: непонятно, сеть виновата или
+               адрес. Он же подсказывает, что проверять в настройках. -->
+          <div class="meta dimmed" style="margin:0 0 14px;word-break:break-all">
+            проверяем по адресу: ${esc(upd.url||'')}</div>
           ${a.releases.map((r,i)=>`
             <div class="release ${i===0?'latest':''}">
               <div class="release-head">
