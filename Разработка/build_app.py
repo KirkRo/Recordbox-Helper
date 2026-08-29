@@ -27,7 +27,29 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 BUILD = ROOT / "build"
 DOCS = ROOT / "Документы"
+BUILD_HELPERS = ROOT / "Разработка"
 NAME = "rbmate"
+PRODUCT = "rbmate"
+PUBLISHER = "rbmate"
+DESCRIPTION = "rbmate — помощник диджея"
+COPYRIGHT = "© 2026 rbmate"
+
+# Папка с потрохами. По умолчанию PyInstaller зовёт её _internal, и внутри сразу
+# видно python312.dll — программа выглядит скриптом, а не приложением. Имя ничего
+# не прячет по-настоящему (dll остаётся dll), но и не сообщает лишнего с порога.
+CONTENTS = "resources"
+
+
+def read_version() -> str:
+    """Версия из самого пакета: два места для одного числа рано или поздно разойдутся."""
+    text = (ROOT / "rbmate" / "__init__.py").read_text(encoding="utf-8")
+    for line in text.splitlines():
+        if line.startswith("__version__"):
+            return line.split("=", 1)[1].strip().strip("\"'")
+    raise SystemExit("не нашёл __version__ в rbmate/__init__.py")
+
+
+VERSION = read_version()
 
 # Что заведомо не нужно внутри приложения. Каждый пункт — это десятки или сотни
 # мегабайт, которые PyInstaller утащил бы за компанию.
@@ -47,6 +69,53 @@ HIDDEN = [
     "webview.platforms.edgechromium",
     "clr_loader",
 ]
+
+
+def version_tuple() -> tuple[int, int, int, int]:
+    parts = [int(p) for p in VERSION.split(".")[:3]]
+    while len(parts) < 3:
+        parts.append(0)
+    return (parts[0], parts[1], parts[2], 0)
+
+
+def write_version_resource() -> Path:
+    """Свойства файла: то, что видно в «Подробно» у exe и в окне SmartScreen.
+
+    Без этого exe выглядит безымянным: пустой производитель, пустое описание,
+    нет версии. Windows такой файл показывает как «Неизвестный издатель» с
+    прочерками, и доверия он не вызывает даже подписанный.
+    """
+    numbers = version_tuple()
+    text = f"""VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers={numbers},
+    prodvers={numbers},
+    mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo([
+      StringTable(
+        '041904b0',
+        [StringStruct('CompanyName', '{PUBLISHER}'),
+         StringStruct('FileDescription', '{DESCRIPTION}'),
+         StringStruct('FileVersion', '{VERSION}'),
+         StringStruct('InternalName', '{NAME}'),
+         StringStruct('LegalCopyright', '{COPYRIGHT}'),
+         StringStruct('OriginalFilename', '{NAME}.exe'),
+         StringStruct('ProductName', '{PRODUCT}'),
+         StringStruct('ProductVersion', '{VERSION}')])
+    ]),
+    # 1049 — русский, 1200 — кодировка Unicode. Без этой пары Windows берёт
+    # свойства из английской таблицы, которой у нас нет, и показывает пустоту.
+    VarFileInfo([VarStruct('Translation', [1049, 1200])])
+  ]
+)
+"""
+    path = BUILD_HELPERS / "version_info.txt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
 
 
 def run(args: list[str]) -> None:
@@ -69,6 +138,8 @@ def build() -> Path:
         # Окно, а не консоль: приложение не должно показывать чёрный квадрат.
         "--windowed",
         "--icon", str(ROOT / "rbmate" / "assets" / "rbmate.ico"),
+        "--contents-directory", CONTENTS,
+        "--version-file", str(write_version_resource()),
         # Иконка нужна и внутри: её ставит на своё окно pywebview.
         "--add-data", f"{ROOT / 'rbmate' / 'assets'}{';'}rbmate/assets",
         # Юридические тексты открываются прямо в приложении, значит должны

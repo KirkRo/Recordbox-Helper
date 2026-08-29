@@ -13,6 +13,25 @@ import pytest
 
 from rbmate.sources import Collection, RawPlaylist, RawTrack
 
+
+@pytest.fixture(autouse=True)
+def never_touch_the_real_config(tmp_path_factory, monkeypatch):
+    """Ни один тест не имеет права записать настоящий файл настроек.
+
+    Это не перестраховка, а следствие сломанного. Тест мастера дёргал
+    `/api/wizard`, тот звал `save_config`, и настройки пользователя уезжали в
+    файл, где `cache_path` указывал на временную папку pytest. У человека
+    пропадали и коллекция, и выбранный вход, и ключ подписки — а тесты при этом
+    были зелёные.
+
+    Фикстура автоматическая: полагаться на то, что автор нового теста вспомнит
+    про подмену, нельзя — он и не должен об этом думать.
+    """
+    fake = tmp_path_factory.mktemp("config") / "config.json"
+    monkeypatch.setattr("rbmate.config.config_path", lambda: fake)
+    return fake
+
+
 # Схема повторяет реальную master.db rekordbox 7.2.18 в той части, которую читает
 # rbmate: только нужные колонки плюс rb_local_deleted.
 _FIXTURE_SCHEMA = """
