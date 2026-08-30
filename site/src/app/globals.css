@@ -1,26 +1,41 @@
 @import "tailwindcss";
 
 /*
-  Палитра и шрифты — из «Teal-Tech DJ», того самого DESIGN.md, что пришёл вместе
-  с логотипом. Тёмная основа и мятный акцент: сайт должен выглядеть как одно
-  целое с программой, а не как чужая витрина.
+  Палитра и приёмы — из «Obsidian Teal», того самого DESIGN.md, что пришёл
+  вместе с макетом приборной панели. Сайт должен выглядеть как продолжение
+  программы, а не как чужая витрина к ней.
+
+  Ключевая мысль оформления: страница — это стойка приборов. Каждый блок
+  обведён волосяной линией, подписан моношириной как на железе, и внутри
+  показывает настоящую вещь из программы, а не картинку про неё.
 
   В отличие от самой программы, здесь шрифты Google допустимы: у сайта интернет
   есть по определению. В программе они запрещены — за пультом сети может не быть.
 */
 
 @theme {
+  /* Основание. Не серое, а угольно-бирюзовое: тон один и тот же во всех ярусах,
+     меняется только яркость. Серый рядом с мятным выглядит грязью. */
+  --color-well: #090f0f;
   --color-surface: #0e1414;
-  --color-surface-low: #171d1c;
-  --color-surface-card: #1b2120;
-  --color-surface-high: #252b2b;
+  --color-panel: #171d1d;
+  --color-panel-high: #1b2121;
+  --color-raised: #252b2b;
+
   --color-line: #3d4947;
+  --color-line-soft: #252b2b;
+
   --color-ink: #dee4e3;
   --color-ink-dim: #bcc9c6;
   --color-ink-faint: #879390;
+
   --color-mint: #69d9ca;
-  --color-mint-deep: #25a194;
+  --color-teal: #049487;
+  --color-teal-deep: #006a61;
   --color-on-mint: #003732;
+
+  /* Тревога. На всей странице используется ровно один раз. */
+  --color-alarm: #ffb4ab;
 
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
@@ -37,19 +52,100 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Метка над блоком: разрядка и капс, как в программе. */
-.label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+/* --- надписи как на приборе ------------------------------------------- */
+
+/* Микроподпись над блоком: моноширина, капс, широкий трекинг. Это и есть
+   главный приём набора: каждая подпись выглядит выгравированной на панели. */
+.tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-ink-faint);
 }
 
-/* Карточка. Глубина здесь — сдвигом тона и тонкой рамкой, без теней: на тёмном
-   фоне тени выглядят грязью. */
-.card {
-  background: var(--color-surface-card);
-  border: 1px solid var(--color-line);
-  border-radius: 8px;
+/* Значение прибора. Всегда моноширина и всегда крупнее своей подписи:
+   на железе читают цифру, а подпись только объясняет, что это за цифра. */
+.readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-mint);
+}
+
+/* --- панели ------------------------------------------------------------ */
+
+.panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-line-soft);
+  border-radius: 6px;
+}
+
+/* Верхняя планка панели с подписью и состоянием. */
+.panel-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-line-soft);
+  background: var(--color-panel-high);
+}
+
+/* Утопленное поле, куда кладут волну: на приборе окно всегда темнее корпуса. */
+.well {
+  background: var(--color-well);
+  border: 1px solid var(--color-line-soft);
+  border-radius: 4px;
+  /* Сетка отсчётов. Одна на всю страницу деталь, которую можно назвать
+     украшением, и она же единственная связь с миллиметровкой прибора. */
+  background-image:
+    linear-gradient(to right, rgba(4, 148, 135, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(4, 148, 135, 0.06) 1px, transparent 1px);
+  background-size: 28px 100%, 100% 24px;
+}
+
+/* Чип с показанием: ключ, темп, время. */
+.chip {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 4px;
+  background: var(--color-well);
+}
+
+/* Метка деки: квадрат с буквой, как на пульте. */
+.deck-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-teal);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--color-mint);
+}
+
+/* --- движение ---------------------------------------------------------- */
+
+/* Единственная анимация на странице: точка «идёт запись» рядом с состоянием. */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--color-mint);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
 }

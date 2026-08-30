@@ -19,6 +19,19 @@ from rbmate.updates import UpdateInfo, is_newer, parse_version
 from rbmate.updates import check as check_updates
 from rbmate.webapi import Backend, human_size
 
+
+@pytest.fixture(autouse=True)
+def paid_tiers_exist(monkeypatch):
+    """Весь этот файл проверяет разделение бесплатного и платного.
+
+    Сейчас платного нет: `licence.EVERYTHING_FREE` открывает всё всем, пока
+    программа раздаётся даром. Без этой фикстуры файл проверял бы пустоту, и
+    разделение осталось бы без единой проверки до того дня, когда подписки
+    включат обратно, — то есть ровно до момента, когда ошибка будет стоить денег.
+    """
+    monkeypatch.setattr("rbmate.licence.EVERYTHING_FREE", False)
+
+
 # --- ключ ---------------------------------------------------------------
 
 

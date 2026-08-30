@@ -1,10 +1,9 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { DeckRack } from "@/components/deck-rack";
 import { LanguageSwitch } from "@/components/language-switch";
-import { dict, href, isLocale } from "@/lib/i18n";
-import { PLANS } from "@/lib/plans";
+import { dict, isLocale } from "@/lib/i18n";
 
 // Программа лежит в GitHub Releases, а не в репозитории: 48 МБ двоичного файла,
 // который меняется с каждой сборкой, остались бы в истории git навсегда.
@@ -19,119 +18,110 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = dict(locale).home;
-  const plans = dict(locale).plans;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-16 sm:px-8">
+    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-8 sm:py-16">
       <header className="flex items-center gap-4">
-        <Image src="/rbmate.png" alt="" width={56} height={56} className="rounded-xl" priority />
+        <Image src="/rbmate.png" alt="" width={44} height={44} className="rounded-lg" priority />
         <div>
-          <div className="text-2xl font-extrabold tracking-tight text-mint">rbmate</div>
-          <div className="label">{t.tagline}</div>
+          <div className="text-xl font-extrabold tracking-tight text-mint">rbmate</div>
+          <div className="tag">{t.tagline}</div>
         </div>
-        <nav className="ml-auto flex items-center gap-2 text-sm">
-          <Link
-            href={href(locale, "pricing")}
-            className="rounded px-3 py-2 text-ink-dim hover:text-ink"
-          >
-            {dict(locale).nav.pricing}
-          </Link>
-          <Link
-            href={href(locale, "login")}
-            className="rounded px-3 py-2 text-ink-dim hover:text-ink"
-          >
-            {dict(locale).nav.login}
-          </Link>
+        <nav className="ml-auto flex items-center gap-3">
+          <a href={SOURCES} className="tag hover:text-ink">
+            GitHub
+          </a>
           <LanguageSwitch current={locale} />
         </nav>
       </header>
 
-      <section className="mt-20 max-w-3xl">
-        <h1 className="text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">
+      {/*
+        Панель стоит выше заголовка намеренно. Ценность программы — одно число на
+        экране в нужную секунду; показать его честнее, чем пересказать словами.
+        Заголовок работает подписью под прибором, а не вывеской над ним.
+      */}
+      <section className="mt-10">
+        <DeckRack strings={t.rack} />
+      </section>
+
+      <section className="mt-10 max-w-3xl">
+        <h1 className="text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
           {t.headlineBefore}
           <br />
           <span className="text-mint">{t.headlineAfter}</span>
         </h1>
-        <p className="mt-6 max-w-2xl text-lg text-ink-dim">{t.intro}</p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <p className="mt-5 max-w-2xl text-ink-dim">{t.intro}</p>
+        <div className="mt-7 flex flex-wrap items-center gap-4">
           <a
             href={DOWNLOAD}
-            className="rounded bg-mint px-6 py-3 text-lg font-semibold text-on-mint hover:bg-mint-deep"
+            className="rounded bg-mint px-6 py-3 font-semibold text-on-mint hover:bg-teal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint"
           >
             {t.download}
           </a>
-          <span className="font-mono text-sm text-ink-faint">
+          <span className="readout text-sm text-ink-faint">
             {t.version(VERSION, SIZE_MB)}
           </span>
         </div>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Link href={href(locale, "pricing")} className="text-sm text-mint hover:underline">
-            {t.pricingLink}
-          </Link>
-          <a href={SOURCES} className="text-sm text-ink-faint hover:text-ink">
-            {t.sources}
-          </a>
-        </div>
       </section>
 
-      <section className="mt-20 grid gap-4 sm:grid-cols-2">
-        {t.features.map((item) => (
-          <div key={item.title} className="card p-6">
-            <div className="text-lg font-bold">{item.title}</div>
-            <p className="mt-2 text-ink-dim">{item.text}</p>
+      {/*
+        Возможности набраны как модули стойки: подпись моноширинная и пронумерована
+        не для красоты. Порядок здесь настоящий — так эти четыре шага и идут во
+        время сета: услышать, отсчитать, выбрать следующий, разобрать после.
+      */}
+      <section className="mt-16 grid gap-3 sm:grid-cols-2">
+        {t.features.map((item, index) => (
+          <div key={item.title} className="panel p-5">
+            <div className="flex items-baseline gap-3">
+              <span className="readout text-sm">{String(index + 1).padStart(2, "0")}</span>
+              <span className="font-semibold">{item.title}</span>
+            </div>
+            <p className="mt-2 text-sm text-ink-dim">{item.text}</p>
           </div>
         ))}
       </section>
 
-      <section className="mt-20">
-        <div className="label">{t.installLabel}</div>
-        <div className="card mt-3 p-6 text-ink-dim">
-          <p>{t.install.run}</p>
-          <p className="mt-4">
-            <strong className="text-ink">{t.install.smartscreen}</strong>
-            {t.install.smartscreenRest}
-          </p>
-          <p className="mt-4">{t.install.needs}</p>
-        </div>
-      </section>
-
-      <section className="mt-20">
-        <div className="label">{t.limitsLabel}</div>
-        <div className="card mt-3 p-6 text-ink-dim">
-          {t.limits.map((item, index) => (
-            <p key={item.title} className={index ? "mt-4" : ""}>
-              <strong className="text-ink">{item.title}</strong>
-              {item.text}
+      <section className="mt-4 grid gap-3 lg:grid-cols-2">
+        <div className="panel">
+          <div className="panel-bar">
+            <span className="tag">{t.installLabel}</span>
+          </div>
+          <div className="space-y-4 p-5 text-sm text-ink-dim">
+            <p>{t.install.run}</p>
+            <p>
+              <strong className="text-ink">{t.install.smartscreen}</strong>
+              {t.install.smartscreenRest}
             </p>
-          ))}
+            <p>{t.install.needs}</p>
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-bar">
+            <span className="tag">{t.limitsLabel}</span>
+          </div>
+          <div className="space-y-4 p-5 text-sm text-ink-dim">
+            {t.limits.map((item) => (
+              <p key={item.title}>
+                <strong className="text-ink">{item.title}</strong>
+                {item.text}
+              </p>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="mt-20">
-        <div className="label">{t.pricingLabel}</div>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
-          {PLANS.map((plan) => (
-            <div key={plan.name} className="card p-6">
-              <div className="text-lg font-bold">{plans[plan.name].title}</div>
-              <div className="mt-1 font-mono text-2xl text-mint">
-                {plan.priceUsd === 0 ? "0 $" : `${plan.priceUsd} $`}
-                <span className="text-sm text-ink-faint">
-                  {plan.priceUsd === 0 ? "" : t.perMonth}
-                </span>
-              </div>
-              <p className="mt-3 text-sm text-ink-dim">{plans[plan.name].tagline}</p>
-            </div>
-          ))}
+      <section className="mt-4">
+        <div className="panel">
+          <div className="panel-bar">
+            <span className="tag">{t.freeLabel}</span>
+            <span className="readout ml-auto text-lg">0 $</span>
+          </div>
+          <p className="p-5 text-sm text-ink-dim">{t.free}</p>
         </div>
-        <Link
-          href={href(locale, "pricing")}
-          className="mt-4 inline-block text-sm text-mint hover:underline"
-        >
-          {t.pricingMore}
-        </Link>
       </section>
 
-      <footer className="mt-24 border-t border-line pt-8 text-sm text-ink-faint">
+      <footer className="mt-16 border-t border-line-soft pt-6 text-sm text-ink-faint">
         {t.footer}
       </footer>
     </main>

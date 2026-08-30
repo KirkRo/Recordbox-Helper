@@ -44,9 +44,18 @@ type Dictionary = {
     install: { run: string; smartscreen: string; smartscreenRest: string; needs: string };
     limitsLabel: string;
     limits: { title: string; text: string }[];
-    pricingLabel: string;
-    perMonth: string;
-    pricingMore: string;
+    rack: {
+      nowPlaying: string;
+      masterTempo: string;
+      key: string;
+      tempo: string;
+      time: string;
+      untilMix: string;
+      now: string;
+      caption: string;
+    };
+    freeLabel: string;
+    free: string;
     footer: string;
   };
   pricing: {
@@ -162,15 +171,29 @@ const ru: Dictionary = {
           + "хуже, чем анализ rekordbox.",
       },
       {
-        title: "Ключ подписки — не замок.",
-        text: " Программа стоит у вас, проверка идёт там же, и обойти её может "
-          + "любой, кто откроет исходники. Ключ подтверждает оплату, а не "
-          + "запирает дверь.",
+        title: "На слух узнаются только те треки, что лежат на диске.",
+        text: " Отпечаток считается по звуку файла. Перенесли папку с музыкой и "
+          + "не перечитали коллекцию — программа перестанет узнавать половину "
+          + "того, что играет.",
       },
     ],
-    pricingLabel: "тарифы",
-    perMonth: " / мес",
-    pricingMore: "Что входит в каждый тариф →",
+    rack: {
+      nowPlaying: "сейчас играет",
+      masterTempo: "главный темп",
+      key: "ключ",
+      tempo: "темп",
+      time: "время",
+      untilMix: "до сведения",
+      now: "ПОРА",
+      caption:
+        "Столько секунд осталось до конца фразы. Досчитает до нуля — "
+        + "начинай переход. Это всё, что программа делает, и всё, ради чего она есть.",
+    },
+    freeLabel: "сколько стоит",
+    free:
+      "Нисколько. Программа бесплатна целиком: ни ключа, ни учётной записи, ни "
+      + "платных возможностей. Коллекция и настройки остаются на вашем компьютере, "
+      + "и отправлять их куда-либо программа не умеет.",
     footer:
       "rbmate — учебный проект одного человека. Личные данные не собираются, "
       + "коллекция никуда не отправляется.",
@@ -352,15 +375,30 @@ const en: Dictionary = {
           + "phase less reliably than rekordbox does.",
       },
       {
-        title: "A licence key is not a lock.",
-        text: " The app runs on your machine and checks the key there, so anyone "
-          + "who opens the source can get around it. The key confirms payment. It "
-          + "does not bar the door.",
+        title: "It only recognises tracks whose files are on disk.",
+        text: " The fingerprint is computed from the audio itself. Move your music "
+          + "folder without re-reading the collection, and half of what you play "
+          + "stops being recognised.",
       },
     ],
-    pricingLabel: "pricing",
-    perMonth: " / mo",
-    pricingMore: "What each plan includes →",
+    rack: {
+      nowPlaying: "now playing",
+      masterTempo: "master tempo",
+      key: "key",
+      tempo: "tempo",
+      time: "time",
+      untilMix: "until the mix",
+      now: "GO",
+      caption:
+        "That is how many seconds are left in the phrase. When it reaches zero, "
+        + "start the transition. This is the whole job, and the whole reason the "
+        + "app exists.",
+    },
+    freeLabel: "what it costs",
+    free:
+      "Nothing. The app is free in full: no key, no account, nothing held back. "
+      + "Your collection and settings stay on your computer, and the app has no "
+      + "way to send them anywhere.",
     footer:
       "rbmate is one person's learning project. No personal data is collected, and "
       + "your collection never leaves your computer.",

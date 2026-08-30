@@ -34,6 +34,15 @@ logger = logging.getLogger(__name__)
 # Прятать её бессмысленно, а делать вид, что она секретная, — обман.
 _SALT = b"rbmate-2026"
 
+# Пока программа бесплатна целиком. Флаг один и лежит здесь, а не размазан по
+# экранам: выключать такое в пяти местах — верный способ однажды включить обратно
+# только четыре.
+#
+# Что он делает: любая возможность разрешена независимо от ключа. Сами тарифы,
+# выдача ключей и проверка никуда не делись и работают — их просто никто не
+# спрашивает. Вернуть платное = поставить False.
+EVERYTHING_FREE = True
+
 FREE = "free"
 LITE = "lite"
 PRO = "pro"
@@ -156,6 +165,8 @@ class Licence:
         return PLAN_BY_NAME[self.tier if self.paid else FREE]
 
     def allows(self, feature: str) -> bool:
+        if EVERYTHING_FREE:
+            return True
         needed = FEATURE_BY_NAME.get(feature)
         if needed is None:
             # Неизвестное имя — не повод запирать: скорее опечатка в коде, чем
@@ -166,6 +177,8 @@ class Licence:
         return have >= ORDER[needed.tier]
 
     def locked(self) -> list[Feature]:
+        if EVERYTHING_FREE:
+            return []
         return [f for f in FEATURES if not self.allows(f.name)]
 
     def upgrade_to(self, feature: str) -> Plan | None:
