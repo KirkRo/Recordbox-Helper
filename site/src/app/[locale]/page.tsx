@@ -7,9 +7,9 @@ import { dict, isLocale } from "@/lib/i18n";
 
 // Программа лежит в GitHub Releases, а не в репозитории: 48 МБ двоичного файла,
 // который меняется с каждой сборкой, остались бы в истории git навсегда.
-// Адрес «latest» постоянный — при выпуске новой версии менять его не надо.
+// «latest» всегда указывает на свежий релиз; имя файла обновляем при новой сборке.
 const DOWNLOAD =
-  "https://github.com/KirkRo/Recordbox-Helper/releases/latest/download/rbmate-setup.exe";
+  "https://github.com/KirkRo/Recordbox-Helper/releases/latest/download/rbmate-setup-0.3.0.exe";
 const SOURCES = "https://github.com/KirkRo/Recordbox-Helper";
 const VERSION = "0.3.0";
 const SIZE_MB = 48;
