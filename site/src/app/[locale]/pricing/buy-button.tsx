@@ -2,18 +2,24 @@
 
 import { useState } from "react";
 
-export function BuyButton({ tier, ready }: { tier: "lite" | "pro"; ready: boolean }) {
+type Labels = { buy: string; buying: string; notReady: string };
+
+export function BuyButton({
+  tier,
+  ready,
+  labels,
+}: {
+  tier: "lite" | "pro";
+  ready: boolean;
+  labels: Labels;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   if (!ready) {
     // Кнопки, которая ничего не делает, быть не должно. Пусть лучше честно
     // написано, что оплата ещё не подключена.
-    return (
-      <div className="text-sm text-ink-faint">
-        Оплата пока не подключена. Напишите — выдам ключ вручную.
-      </div>
-    );
+    return <div className="text-sm text-ink-faint">{labels.notReady}</div>;
   }
 
   async function buy() {
@@ -27,13 +33,13 @@ export function BuyButton({ tier, ready }: { tier: "lite" | "pro"; ready: boolea
       });
       const data = await answer.json();
       if (!answer.ok || !data.url) {
-        setError(data.error ?? "Не получилось начать оплату.");
+        setError(data.error ?? "…");
         setBusy(false);
         return;
       }
       window.location.href = data.url;
     } catch {
-      setError("Сеть не отвечает. Попробуйте ещё раз.");
+      setError("…");
       setBusy(false);
     }
   }
@@ -46,7 +52,7 @@ export function BuyButton({ tier, ready }: { tier: "lite" | "pro"; ready: boolea
         disabled={busy}
         className="w-full rounded bg-mint px-4 py-3 font-semibold text-on-mint hover:bg-mint-deep disabled:opacity-50"
       >
-        {busy ? "Открываю оплату..." : "Оформить"}
+        {busy ? labels.buying : labels.buy}
       </button>
       {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
     </div>
