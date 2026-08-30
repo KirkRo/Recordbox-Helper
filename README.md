@@ -1,17 +1,17 @@
 # rbmate — DJ helper
 
-rbmate помогает диджею выбрать момент для перехода и следующий трек. Программа распознаёт музыку, которая звучит на компьютере, показывает границы фраз и объясняет, почему рекомендация подходит: по темпу, тональности, энергии и риску наложения вокала.
+rbmate helps DJs choose the right time for a transition and the next track to play. The app recognises music playing on your computer, shows phrase boundaries, and explains why a recommendation fits: tempo, key, energy, and vocal-overlap risk.
 
-> **Тестовая версия:** все функции сейчас бесплатны. Буду рад отзывам от каждого, кто попробует программу.
+> **Test version:** every feature is currently free. Feedback from everyone who tries the app is very welcome.
 
-[Открыть сайт и скачать для Windows](https://rbmate.netlify.app) · [Сообщить об ошибке или оставить отзыв](https://github.com/KirkRo/Recordbox-Helper/issues/new)
+[Open the website and download for Windows](https://rbmate.netlify.app) · [Report a problem or send feedback](https://github.com/KirkRo/Recordbox-Helper/issues/new)
 
-## Быстрый старт
+## Quick start
 
-1. Скачайте `rbmate-setup.exe` с сайта и установите программу.
-2. Откройте **rbmate** из меню «Пуск».
-3. В мастере первого запуска выберите rekordbox или папку с музыкой, подготовьте коллекцию и укажите источник звука для живого распознавания.
+1. Download `rbmate-setup.exe` from the website and install it.
+2. Open **rbmate** from the Windows Start menu.
+3. In the first-launch wizard, choose rekordbox or a music folder, prepare the collection, and select an audio input for live recognition.
 
-Подробные шаги, настройка папок, описание всех экранов и помощь при неполадках — в [руководстве пользователя](Документы/РУКОВОДСТВО%20ПОЛЬЗОВАТЕЛЯ.md).
+For detailed steps, folder settings, a description of every screen, and troubleshooting, read the [user guide](Документы/USER%20GUIDE.md).
 
-rbmate работает с rekordbox 7, но может анализировать и обычную папку с музыкой. Программа не изменяет базу rekordbox: она используется только для чтения.
+rbmate works with rekordbox 7, but it can also analyse a regular music folder. The app never changes the rekordbox database; it reads it only.

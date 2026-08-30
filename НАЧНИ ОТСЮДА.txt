@@ -1,45 +1,46 @@
-rbmate — помощник диджея
-========================
+rbmate — DJ helper
+==================
 
-ТЕСТОВАЯ ВЕРСИЯ
+TEST VERSION
 
-rbmate слушает музыку, подсказывает момент для перехода и предлагает
-следующий трек. Все функции тестовой версии сейчас бесплатны.
-
-
-БЫСТРЫЙ СТАРТ
-
-  1. Открой сайт: https://rbmate.netlify.app
-     Нажми «Скачать для Windows» и запусти rbmate-setup.exe.
-
-  2. Пройди установку. Права администратора, Python и rekordbox
-     для установки не нужны.
-
-  3. Открой rbmate из меню «Пуск».
-
-  4. В мастере первого запуска:
-     - выбери rekordbox или папку с музыкой;
-     - нажми «Подготовить»;
-     - выбери источник звука (например, «Стерео микшер»),
-       если хочешь, чтобы программа узнавала текущий трек по звуку.
-
-  Если используешь rekordbox, полностью закрой его перед чтением
-  коллекции. rbmate открывает его базу только для чтения.
+rbmate listens to music, suggests a good moment for a transition, and
+recommends the next track. Every feature is currently free during testing.
 
 
-ПОДРОБНОЕ РУКОВОДСТВО
+QUICK START
 
-  Папка «Документы», файл «РУКОВОДСТВО ПОЛЬЗОВАТЕЛЯ.md».
+  1. Open https://rbmate.netlify.app
+     Click “Download for Windows” and run rbmate-setup.exe.
 
-  Там есть установка, первый запуск, выбор папок, живой режим,
-  разбор сессий, ответы на частые вопросы и подсказки для отзыва.
+  2. Complete the installation. Administrator access, Python, and
+     rekordbox are not needed to install rbmate.
+
+  3. Open rbmate from the Windows Start menu.
+
+  4. In the first-launch wizard:
+     - select rekordbox or a music folder;
+     - click “Prepare”;
+     - select an audio input (for example, “Stereo Mix”) if you want
+       the app to recognise the currently playing track from audio.
+
+  If you use rekordbox, close it completely before reading your
+  collection. rbmate opens its database for reading only.
 
 
-ОБРАТНАЯ СВЯЗЬ
+FULL USER GUIDE
 
-  Это тестовая версия. Если что-то непонятно, не работает или
-  можно сделать удобнее — пожалуйста, напиши:
+  Open the “Documents” folder and then “USER GUIDE.md”.
+
+  It covers installation, the first launch, folder selection, live mode,
+  session analysis, common questions, and how to send useful feedback.
+
+
+FEEDBACK
+
+  This is a test version. If something is unclear, does not work, or
+  could be more convenient, please let us know:
 
   https://github.com/KirkRo/Recordbox-Helper/issues/new
 
-  Не прикладывай к отзыву музыку, базу rekordbox, ключи или пароли.
+  Please do not attach music, the rekordbox database, licence keys,
+  or passwords to a report.
