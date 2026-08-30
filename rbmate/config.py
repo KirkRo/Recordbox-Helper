@@ -132,6 +132,9 @@ class Config:
     # Пусто означает адрес по умолчанию из `updates`. Отдельное поле нужно, чтобы
     # можно было указать свой сервер или подставить файл в тестах.
     update_url: str = ""
+    # Язык интерфейса: "ru" или "en". Хранится здесь, а не в браузере: окно
+    # приложения и планшет должны показывать одно и то же.
+    language: str = "ru"
     # Прошёл ли человек мастер первого запуска. Отдельный флаг, а не «пусто ли в
     # коллекции»: пустая коллекция бывает и осознанной, а показывать мастер
     # каждый раз, пока не прочитана музыка, — навязчиво.
@@ -177,6 +180,7 @@ class Config:
             },
             "energy_bpm_bonus": self.energy_bpm_bonus,
             "energy_key_bonus": self.energy_key_bonus,
+            "language": self.language,
             "wizard_done": self.wizard_done,
             "licence_key": self.licence_key,
             "licence_owner": self.licence_owner,
@@ -214,6 +218,7 @@ class Config:
             filters=filters,
             energy_bpm_bonus=float(data.get("energy_bpm_bonus", 0.10)),
             energy_key_bonus=float(data.get("energy_key_bonus", 0.30)),
+            language=str(data.get("language") or "ru"),
             wizard_done=bool(data.get("wizard_done", False)),
             licence_key=str(data.get("licence_key") or ""),
             licence_owner=str(data.get("licence_owner") or ""),

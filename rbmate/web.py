@@ -188,13 +188,16 @@ PAGE = r"""<!doctype html>
    системных так, чтобы рисунок остался прежним — гротеск для заголовков,
    моноширинный для всех чисел. */
 :root{
-  /* Основа: почти чёрный с зеленцой, как в макете. */
-  --ground:#0f1413; --surface:#171a22; --raised:#1e222c; --high:#272a32;
-  --line:#414751; --line-soft:#2a2f38;
-  --ink:#e9ecf3; --muted:#c1c7d2; --dim:#8b919c;
+  /* Ярусы одного тона, а не разные серые. Основа угольно-бирюзовая, каждый
+     следующий ярус — та же краска, только светлее. Серый рядом с бирюзовым
+     читается как грязь, поэтому его здесь нет вовсе. */
+  --well:#090f0f;
+  --ground:#0e1414; --surface:#171d1d; --raised:#1b2121; --high:#252b2b;
+  --line:#3d4947; --line-soft:#252b2b;
+  --ink:#dee4e3; --muted:#bcc9c6; --dim:#879390;
 
   /* Бирюзовый — цвет самой программы: им отмечено то, что делаешь дальше. */
-  --brand:#4ecdc4; --brand-deep:#049487; --on-brand:#00201c;
+  --brand:#69d9ca; --brand-deep:#049487; --on-brand:#003732;
   /* Зелёный — оценки и тональности. Жёлтый — времена. Красный — «пора». */
   --go:#6bdc9b; --warn:#eac24b; --stop:#ffb4ab; --cool:#a2c9ff;
 
@@ -265,7 +268,15 @@ main{flex:1;min-width:0;max-width:1320px}
 }
 .offline svg{width:17px;height:17px}
 /* Пока связи нет, цифры приглушены: они устарели и верить им нельзя. */
-body.stale .count,body.stale .readout,body.stale .decks{opacity:.45}
+body.stale .count,body.stale .readout,body.stale /* Сетка отсчётов в окне волны. Единственное, что можно назвать украшением, и
+   единственное, что связывает экран с миллиметровкой прибора. */
+.decks{
+  background-image:
+    linear-gradient(to right,rgba(4,148,135,.08) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(4,148,135,.05) 1px,transparent 1px);
+  background-size:32px 100%,100% 28px;
+}
+.decks{opacity:.45}
 .page{padding:20px var(--pad) 40px}
 h1{font:600 24px/1.3 var(--font-head);margin:0 0 2px;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
@@ -277,8 +288,11 @@ h1{font:600 24px/1.3 var(--font-head);margin:0 0 2px;letter-spacing:-.01em}
 .card.accent::before{
   content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand-deep);
 }
+/* Подпись прибора: моноширинная, капсом, с широким трекингом. Так подписывают
+   гнёзда и ручки на железе, и так же читается подпись над блоком здесь. */
 .label{
-  font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
+  font-family:var(--mono);
+  font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);
   margin-bottom:10px;
 }
 .muted{color:var(--muted)}
@@ -2081,6 +2095,12 @@ async function viewWizard(){
 async function viewSettings(){
   const s = await api('/api/settings');
   const devices = await api('/api/devices');
+  window.pickLang = async value=>{
+    await fetch('/api/language?value='+value, {method:'POST'});
+    // Перезагрузка целиком: перевод подставляется в страницу на сервере, и
+    // перерисовать один экран недостаточно — надписи живут по всей разметке.
+    location.reload();
+  };
   window.pickDevice = async id=>{
     await fetch('/api/device?id='+id,{method:'POST'});
     viewSettings();
@@ -2119,6 +2139,15 @@ async function viewSettings(){
         <div class="meta">Звёздочкой отмечено то, что похоже на петлю звука —
           обычно нужно именно оно.</div>`
       :'<div class="muted">Список входов недоступен</div>'}
+    </div>
+    <div class="card">
+      <div class="label">язык интерфейса</div>
+      <div class="chips">
+        <button class="chip ${s.language!=='en'?'on':''}" onclick="pickLang('ru')">Русский</button>
+        <button class="chip ${s.language==='en'?'on':''}" onclick="pickLang('en')">English</button>
+      </div>
+      <div class="meta">Язык запоминается в настройках, а не в браузере: окно
+        программы и планшет показывают одно и то же.</div>
     </div>
     <div class="card">
       <div class="label">веса подбора</div>
@@ -2170,7 +2199,7 @@ window.addEventListener('hashchange', route);
 """
 
 
-def page_html() -> str:
+def page_html(language: str = "ru") -> str:
     """Страница в том виде, в каком её отдают браузеру.
 
     Пока программа бесплатна целиком (`licence.EVERYTHING_FREE`), пункт
@@ -2182,13 +2211,14 @@ def page_html() -> str:
     весит больше сотни килобайт, и резать её заново по десять раз в секунду
     незачем.
     """
-    from . import licence
+    from . import i18n, licence
 
-    if not licence.EVERYTHING_FREE:
-        return PAGE
-    # Убираем и кнопку, и сам маршрут: иначе экран с тарифами открывался бы по
-    # адресу, набранному руками, и обещал бы купить то, что уже отдано даром.
-    return PAGE.replace(PLANS_BUTTON, "").replace(PLANS_ROUTE, "")
+    page = PAGE
+    if licence.EVERYTHING_FREE:
+        # Убираем и кнопку, и сам маршрут: иначе экран с тарифами открывался бы
+        # по адресу, набранному руками, и обещал бы купить то, что уже отдано.
+        page = page.replace(PLANS_BUTTON, "").replace(PLANS_ROUTE, "")
+    return i18n.translate(page, language)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2266,13 +2296,21 @@ class Handler(BaseHTTPRequestHandler):
 
         if parsed.path in routes:
             try:
-                body = json.dumps(routes[parsed.path](), ensure_ascii=False)
+                from . import i18n
+
+                answer = i18n.translate_payload(
+                    routes[parsed.path](), self.backend.config.language
+                )
+                body = json.dumps(answer, ensure_ascii=False)
             except Exception as exc:  # интерфейс не должен падать белым экраном
                 logger.exception("ошибка в %s", parsed.path)
                 body = json.dumps({"error": str(exc)}, ensure_ascii=False)
             self._send(body.encode("utf-8"), "application/json; charset=utf-8")
         elif parsed.path in ("/", "/index.html"):
-            self._send(page_html().encode("utf-8"), "text/html; charset=utf-8")
+            language = self.backend.config.language
+            self._send(
+                page_html(language).encode("utf-8"), "text/html; charset=utf-8"
+            )
         else:
             self.send_error(404)
 
@@ -2312,6 +2350,12 @@ class Handler(BaseHTTPRequestHandler):
             )
         elif parsed.path == "/api/forget":
             result = self.backend.forget_everything(query.get("confirm", [""])[0])
+            self._send(
+                json.dumps(result, ensure_ascii=False).encode("utf-8"),
+                "application/json; charset=utf-8",
+            )
+        elif parsed.path == "/api/language":
+            result = self.backend.set_language(query.get("value", [""])[0])
             self._send(
                 json.dumps(result, ensure_ascii=False).encode("utf-8"),
                 "application/json; charset=utf-8",

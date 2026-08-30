@@ -814,6 +814,7 @@ class Backend:
             "music_folder": str(self.config.music_folder) if self.config.music_folder else "",
             "db_path": str(self.config.db_path) if self.config.db_path else "",
             "input_device": self.config.input_device or "",
+            "language": self.config.language,
             "cache_path": str(self.config.cache_path),
             "weights": self.config.weights,
             "counts": counts,
@@ -862,6 +863,17 @@ class Backend:
             },
             "devices": devices,
         }
+
+    def set_language(self, language: str) -> dict[str, Any]:
+        """Запоминает язык интерфейса. Незнакомый — оставляем как было."""
+        from . import i18n
+        from .config import save_config
+
+        if language not in i18n.LANGUAGES:
+            return {"ok": False, "error": f"нет такого языка: {language}"}
+        self.config.language = language
+        save_config(self.config)
+        return {"ok": True, "language": language}
 
     def finish_wizard(self, done: bool = True) -> dict[str, Any]:
         """Запоминает, что мастер пройден, и больше сам не показывается."""
