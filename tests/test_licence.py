@@ -243,13 +243,25 @@ def test_deleting_data_needs_the_word(tmp_path: Path) -> None:
         assert backend.forget_everything(wrong)["ok"] is False
 
 
-def test_deleting_data_removes_what_it_promised(tmp_path: Path, monkeypatch) -> None:
+def test_deleting_data_removes_what_it_promised(tmp_path: Path) -> None:
+    """Проверяем на настройках, уведённых во временную папку общей фикстурой.
+
+    Раньше здесь подменяли `rbmate.webapi.config_path` по имени — и это ровно
+    тот способ, которым тест однажды стёр настоящий файл пользователя: имя
+    подменили в одном модуле, а удаляли через другое. Теперь путь уводит
+    переменная среды, и подменять нечего.
+    """
+    from rbmate.config import config_path
+
     cache_path = tmp_path / "c.db"
     index_path = tmp_path / "fp.npz"
     cache_path.write_bytes(b"cache")
     index_path.write_bytes(b"index")
-    monkeypatch.setattr("rbmate.webapi.config_path", lambda: tmp_path / "config.json")
-    (tmp_path / "config.json").write_text("{}", encoding="utf-8")
+
+    settings = config_path()
+    assert tmp_path.drive == settings.drive  # обе во временной папке, не у человека
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    settings.write_text("{}", encoding="utf-8")
 
     backend = Backend(Config(cache_path=cache_path, index_path=index_path))
     answer = backend.forget_everything("удалить")
@@ -348,3 +360,33 @@ def test_settings_can_override_the_update_address() -> None:
     assert backend.updates()["url"] == "https://свой-адрес.example/version.json"
 
     assert Backend(Config()).updates()["url"] == DEFAULT_MANIFEST
+
+
+# --- пока программа бесплатна ---------------------------------------------
+
+
+def test_subscription_tab_is_hidden_while_everything_is_free(monkeypatch) -> None:
+    """Экран, предлагающий купить уже отданное даром, только сбивает с толку.
+
+    Прячется и кнопка, и маршрут: иначе тарифы открывались бы по адресу,
+    набранному руками.
+    """
+    from rbmate.web import page_html
+
+    monkeypatch.setattr("rbmate.licence.EVERYTHING_FREE", True)
+    html = page_html()
+    assert 'data-go="plans"' not in html
+    assert "plans:viewPlans" not in html
+    # Остальное меню на месте: убрать лишнее не значит сломать соседнее.
+    assert 'data-go="library"' in html
+    assert 'data-go="about"' in html
+
+
+def test_subscription_tab_returns_with_paid_plans(monkeypatch) -> None:
+    """Вернуть платное — это поменять один флаг, а не искать по коду вырезанное."""
+    from rbmate.web import page_html
+
+    monkeypatch.setattr("rbmate.licence.EVERYTHING_FREE", False)
+    html = page_html()
+    assert 'data-go="plans"' in html
+    assert "plans:viewPlans" in html

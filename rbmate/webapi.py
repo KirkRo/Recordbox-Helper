@@ -17,11 +17,12 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from . import config as config_module
 from .analysis import STANDARD_MIX_BARS, MixPlan, TrackAnalysis, bars_ru, plan_mix
 from .assistant import format_clock
 from .cache import Cache
 from .coach import DRILLS, analyse_session, drill_for
-from .config import Config, config_path
+from .config import Config
 from .jobs import JobRunner
 from .licence import FEATURES
 from .scoring import VOCAL_CLASH, Track, rank_candidates
@@ -447,7 +448,7 @@ class Backend:
             "sessions": sessions,
             "storage": self._storage(),
             "paths": {
-                "config": str(config_path()),
+                "config": str(config_module.config_path()),
                 "cache": str(self.config.cache_path),
                 "index": str(self.config.index_path),
             },
@@ -490,7 +491,7 @@ class Backend:
 
     def _storage(self) -> list[dict[str, Any]]:
         items = [
-            ("Настройки", config_path()),
+            ("Настройки", config_module.config_path()),
             ("Кэш коллекции", self.config.cache_path),
             ("Отпечатки", self.config.index_path),
         ]
@@ -518,7 +519,13 @@ class Backend:
             return {"ok": False, "error": "нужно подтверждение словом «удалить»"}
 
         removed, failed = [], []
-        for path in (self.config.cache_path, self.config.index_path, config_path()):
+        for path in (
+            self.config.cache_path,
+            self.config.index_path,
+            # Через модуль, а не по имени: имя, связанное при импорте,
+            # переживает любую подмену, и тест стирает настоящие настройки.
+            config_module.config_path(),
+        ):
             if not path.exists():
                 continue
             try:

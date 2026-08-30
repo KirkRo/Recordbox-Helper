@@ -16,20 +16,26 @@ from rbmate.sources import Collection, RawPlaylist, RawTrack
 
 @pytest.fixture(autouse=True)
 def never_touch_the_real_config(tmp_path_factory, monkeypatch):
-    """Ни один тест не имеет права записать настоящий файл настроек.
+    """Ни один тест не имеет права тронуть настоящие настройки и кэш.
 
-    Это не перестраховка, а следствие сломанного. Тест мастера дёргал
-    `/api/wizard`, тот звал `save_config`, и настройки пользователя уезжали в
-    файл, где `cache_path` указывал на временную папку pytest. У человека
-    пропадали и коллекция, и выбранный вход, и ключ подписки — а тесты при этом
-    были зелёные.
+    Это не перестраховка, а следствие дважды сломанного. Сначала тест мастера
+    дёргал `/api/wizard`, тот звал `save_config`, и настройки пользователя
+    уезжали в файл с путями во временную папку pytest. Потом тест «забыть всё»
+    удалил настоящий `config.json` целиком: `webapi` связал `config_path` при
+    импорте, и подмена самой функции его не достала.
 
-    Фикстура автоматическая: полагаться на то, что автор нового теста вспомнит
-    про подмену, нельзя — он и не должен об этом думать.
+    Поэтому подменяется не функция, а переменные среды, из которых путь
+    считается. Так во временную папку уезжает любой способ до него добраться:
+    прямой импорт, вызов через модуль, даже отдельный процесс. Гоняться за
+    каждым новым местом, где кто-то напишет `from .config import config_path`,
+    бесполезно — однажды не догонишь.
     """
-    fake = tmp_path_factory.mktemp("config") / "config.json"
-    monkeypatch.setattr("rbmate.config.config_path", lambda: fake)
-    return fake
+    home = tmp_path_factory.mktemp("home")
+    for name in ("APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME"):
+        monkeypatch.setenv(name, str(home))
+    # На случай системы, где этих переменных нет и путь считается от дома.
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    return home
 
 
 # Схема повторяет реальную master.db rekordbox 7.2.18 в той части, которую читает

@@ -168,6 +168,13 @@ def build_payload(
     return payload
 
 
+PLANS_ROUTE = "plans:viewPlans, "
+
+PLANS_BUTTON = """    <button data-go="plans"><svg viewBox="0 0 24 24">
+      <rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>
+      <path d="M6 9.5v5M18 9.5v5"/></svg><span class="txt">Подписка</span></button>
+"""
+
 PAGE = r"""<!doctype html>
 <html lang="ru">
 <head>
@@ -2163,6 +2170,27 @@ window.addEventListener('hashchange', route);
 """
 
 
+def page_html() -> str:
+    """Страница в том виде, в каком её отдают браузеру.
+
+    Пока программа бесплатна целиком (`licence.EVERYTHING_FREE`), пункт
+    «Подписка» из бокового меню убирается: экран, который предлагает купить то,
+    что и так открыто, только сбивает с толку. Сам экран никуда не делся и
+    вернётся вместе с флагом.
+
+    Считается один раз при первом обращении, а не на каждый запрос: страница
+    весит больше сотни килобайт, и резать её заново по десять раз в секунду
+    незачем.
+    """
+    from . import licence
+
+    if not licence.EVERYTHING_FREE:
+        return PAGE
+    # Убираем и кнопку, и сам маршрут: иначе экран с тарифами открывался бы по
+    # адресу, набранному руками, и обещал бы купить то, что уже отдано даром.
+    return PAGE.replace(PLANS_BUTTON, "").replace(PLANS_ROUTE, "")
+
+
 class Handler(BaseHTTPRequestHandler):
     """Маршруты: страница и данные для неё."""
 
@@ -2244,7 +2272,7 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.dumps({"error": str(exc)}, ensure_ascii=False)
             self._send(body.encode("utf-8"), "application/json; charset=utf-8")
         elif parsed.path in ("/", "/index.html"):
-            self._send(PAGE.encode("utf-8"), "text/html; charset=utf-8")
+            self._send(page_html().encode("utf-8"), "text/html; charset=utf-8")
         else:
             self.send_error(404)
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import pathlib
 from pathlib import Path
 
 import pytest
@@ -77,3 +78,54 @@ def test_apply_overrides_does_not_mutate_original(tmp_path: Path) -> None:
 def test_apply_overrides_without_arguments_returns_same_object() -> None:
     original = Config()
     assert config_module.apply_overrides(original) is original
+
+
+# --- сторож настоящих настроек --------------------------------------------
+
+
+def test_tests_never_see_the_real_settings() -> None:
+    """Дважды тесты стёрли настоящие настройки пользователя. Больше не должны.
+
+    Первый раз тест мастера записал в них пути во временную папку pytest,
+    второй раз тест «забыть всё» удалил файл целиком. Оба раза виновата была
+    подмена по имени: её обходил модуль, который связал имя при импорте.
+
+    Теперь путь уводят переменные среды, и этот тест проверяет именно результат,
+    а не способ: куда бы ни считался путь, он обязан оказаться не там, где живут
+    настоящие настройки.
+    """
+    import os
+
+    from rbmate.config import config_path, user_data_dir
+
+    settings = config_path()
+    data = user_data_dir()
+
+    for path in (settings, data):
+        assert "pytest" in str(path).lower() or "temp" in str(path).lower(), (
+            f"тест видит настоящий путь: {path}"
+        )
+
+    # И сам домашний каталог не должен просвечивать.
+    real = os.path.expanduser("~")
+    assert not str(settings).startswith(str(pathlib.Path(real) / "AppData" / "Roaming" / "rbmate"))
+
+
+def test_forgetting_everything_cannot_reach_the_real_config(tmp_path) -> None:
+    """Удаление данных обязано считать путь через модуль, а не по связанному имени.
+
+    Проверяем не текст кода, а поведение: подменяем путь там, где он считается,
+    и смотрим, что удалено именно подменённое.
+    """
+    from rbmate.config import Config, config_path
+    from rbmate.webapi import Backend
+
+    settings = config_path()
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    settings.write_text("{}", encoding="utf-8")
+
+    backend = Backend(Config(cache_path=tmp_path / "c.db", index_path=tmp_path / "i.npz"))
+    answer = backend.forget_everything("удалить")
+
+    assert str(settings) in answer["removed"]
+    assert not settings.exists()
